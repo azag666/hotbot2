@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Bot Flow Builder Pro - v3.0 (Lógica)</title>
+  <title>Bot Flow Builder Pro - v3.2 (UX Melhorada)</title>
 
   <!-- CDNs do React e React Flow -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
@@ -530,14 +530,47 @@
         padding: 1.5rem;
         background: var(--bg-surface);     /* Usa variável */
         border-bottom: 1px solid var(--bg-border); /* Usa variável */
-        transition: background-color 0.3s ease, border-color 0.3s ease;
+        /* Transição mais rápida para o 'height' para um "snap" melhor */
+        transition: 
+            background-color 0.3s ease, 
+            border-color 0.3s ease, 
+            opacity 0.2s ease, 
+            border-top 0.2s ease, 
+            height 0.2s ease, /* Transição de altura */
+            padding 0.2s ease, /* Transição de padding */
+            margin 0.2s ease; /* Transição de margin */
     }
+    
+    /* NOVO: Estilos para Drag-and-Drop (UX Melhorada) */
+    .action-editor.dragging {
+        /* Esconde o item original para dar a sensação de "levantar" */
+        opacity: 0;
+        height: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        border: none;
+        overflow: hidden;
+    }
+    .action-editor.drop-target-before {
+        /* Alvo de "largar" mais óbvio */
+        border-top: 3px solid var(--brand-primary);
+        box-shadow: none; /* Remover sombra antiga */
+    }
+    
     .action-editor-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         margin-bottom: 1rem;
+        /* NOVO: Agora o cabeçalho todo é o "pegador" */
+        cursor: grab;
     }
+    .action-editor-header:active {
+        cursor: grabbing; /* Feedback ao clicar */
+    }
+
     .action-editor-header h4 {
         margin: 0;
         font-size: 1rem;
@@ -546,6 +579,19 @@
         align-items: center;
         gap: 0.5rem;
     }
+    /* NOVO: Estilo para o "pegador" (drag handle) - agora é só visual */
+    .drag-handle {
+        font-size: 1.5rem;
+        color: var(--text-faint);
+        padding: 0 0.5rem;
+        line-height: 1;
+        transition: color 0.2s ease;
+        /* Remover cursor pois o cabeçalho já o tem */
+    }
+    .action-editor-header:hover .drag-handle {
+        color: var(--text-subtle);
+    }
+
 
     /* Rodapé do Bloco (Aguardar Resposta) */
     .block-footer-editor {
@@ -703,8 +749,6 @@
                 case 'typing_action': return { icon: '✍️', name: 'Digitando' };
                 case 'action_pix': return { icon: '💳', name: 'Gerar PIX' };
                 case 'forward_flow': return { icon: '↪️', name: 'Encaminhar Fluxo' };
-                // NOVO: Ação de Assinatura
-                // case 'subscription_manager': return { icon: '🔐', name: 'Gerenciar Assinatura' }; (Removido)
                 
                 // NOVAS AÇÕES
                 case 'randomizer': return { icon: '🔀', name: 'Randomizador (A/B)' };
@@ -722,7 +766,21 @@
          */
         
         // Componente que renderiza o formulário de edição para UMA ação
-        function ActionEditor({ action, updateAction, deleteAction, theme }) {
+        function ActionEditor({ 
+            action, 
+            updateAction, 
+            deleteAction, 
+            theme, 
+            // NOVAS PROPS PARA D&D
+            onDragStart,
+            onDragEnd,
+            onDragOver,
+            onDragEnter,
+            onDragLeave,
+            onDrop,
+            isDragging,
+            isDragOver
+        }) {
             const { icon, name } = getActionInfo(action.type);
             const textInputRef = useRef(null); // Para focar em textareas
 
@@ -872,7 +930,6 @@
                     case 'delay':
                         return ( <div className="form-group"> <label>Aguardar por</label> <div className="input-group"> <input name="value" type="number" className="form-input" value={action.value || 1} onChange={handleChange} min="1"/> <select name="unit" className="form-select" value={action.unit || 'seconds'} onChange={handleChange}> <option value="seconds">segundos</option> <option value="minutes">minutos</option> </select> </div> </div> );
                     
-                    // ATUALIZADO: Checkboxes adicionados para Imagem e Vídeo
                     case 'image': case 'video':
                         const urlField = action.type === 'image' ? 'imageUrl' : 'videoUrl';
                         const captionLabel = 'Legenda';
@@ -884,12 +941,10 @@
                                 <textarea ref={textInputRef} name={captionField} className="form-textarea" rows="2" value={action[captionField] || ''} onChange={handleChange} />
                             </div>
                             <hr style={{border: 'none', borderTop: '1px dashed var(--bg-border)', margin: '1rem 0'}}/>
-                            {/* Checkbox para Proteger Conteúdo */}
                             <div className="form-group-checkbox">
                                 <input name="protect_content" type="checkbox" id={`protect_content_${action.id}`} checked={!!action.protect_content} onChange={handleChange} />
                                 <label htmlFor={`protect_content_${action.id}`}>Proteger Conteúdo (Impede salvar/encaminhar)</label>
                             </div>
-                            {/* Checkbox para Marcar como Spoiler */}
                             <div className="form-group-checkbox">
                                 <input name="has_spoiler" type="checkbox" id={`has_spoiler_${action.id}`} checked={!!action.has_spoiler} onChange={handleChange} />
                                 <label htmlFor={`has_spoiler_${action.id}`}>Marcar como Spoiler (Mídia borrada)</label>
@@ -908,10 +963,6 @@
                     case 'forward_flow': 
                         return ( <div className="form-group"> <label>ID do Fluxo para encaminhar</label> <input name="targetFlowId" type="text" className="form-input" value={action.targetFlowId || ''} onChange={handleChange} placeholder="Cole o ID do fluxo aqui" /> </div> );
                     
-                    // REMOVIDO: Editor para Gerenciar Assinatura
-                    // case 'subscription_manager': (removido)
-
-                    // NOVO: Editor para Randomizador
                     case 'randomizer':
                         return (
                             <p className="form-note">
@@ -922,7 +973,6 @@
                             </p>
                         );
 
-                    // NOVO: Editor para Consultar PIX
                     case 'check_pix':
                         return (<>
                             <div className="form-group">
@@ -945,7 +995,6 @@
                             </p>
                         </>);
                     
-                    // NOVO: Editor para Adicionar a Grupo (Substitui Assinatura)
                     case 'add_to_group':
                          return (<>
                             <div className="form-group">
@@ -973,9 +1022,27 @@
             }
 
             return (
-                <div className="action-editor">
-                    <div className="action-editor-header">
-                        <h4>{icon} {name}</h4>
+                // Container da ação agora é o alvo do "drop" e muda de estilo
+                <div 
+                    className={`action-editor ${isDragging ? 'dragging' : ''} ${isDragOver ? 'drop-target-before' : ''}`}
+                    onDragOver={onDragOver}
+                    onDragEnter={(e) => onDragEnter(e, action.id)}
+                    onDragLeave={onDragLeave}
+                    onDrop={(e) => onDrop(e, action.id)}
+                >
+                    {/* NOVO: Cabeçalho agora é o "pegador" (draggable) */}
+                    <div 
+                        className="action-editor-header"
+                        draggable="true"
+                        onDragStart={(e) => onDragStart(e, action.id)}
+                        onDragEnd={onDragEnd}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <div className="drag-handle" title="Arraste para reordenar">
+                                ⠿
+                            </div>
+                            <h4>{icon} {name}</h4>
+                        </div>
                         <button className="btn btn-danger btn-sm" onClick={() => deleteAction(action.id)}>Excluir Ação</button>
                     </div>
                     {renderEditor()}
@@ -1007,6 +1074,10 @@
             
             const [nodeData, setNodeData] = useState(getInitialData);
             
+            // NOVO: Estados para controlar o Drag-and-Drop
+            const [draggedActionId, setDraggedActionId] = useState(null);
+            const [dragOverActionId, setDragOverActionId] = useState(null);
+
             // Atualiza o estado interno do modal se o nó selecionado mudar
             useEffect(() => { 
                 setNodeData(getInitialData());
@@ -1030,19 +1101,14 @@
                     case 'delay': newAction.value = 1; newAction.unit = 'seconds'; break; 
                     case 'action_pix': newAction.valueInCents = 100; newAction.pixMessageText = 'PIX Gerado!'; break; 
                     case 'typing_action': newAction.value = 1; newAction.unit = 'seconds'; break;
-                    // REMOVIDO: Valores Padrão para Assinatura
-                    // case 'subscription_manager': ...
                         
-                    // NOVO: Valores Padrão para Mídia
                     case 'image':
                     case 'video':
                         newAction.protect_content = false;
                         newAction.has_spoiler = false;
                         break;
                     
-                    // NOVOS: Valores Padrão
                     case 'randomizer': 
-                        // IDs únicos para os handles
                         newAction.path_a_id = `rand_${newAction.id}_a`; 
                         newAction.path_b_id = `rand_${newAction.id}_b`; 
                         break;
@@ -1089,6 +1155,69 @@
                 setSelectedNode(null); 
             };
 
+            // --- INÍCIO: NOVOS HANDLERS DE DRAG-AND-DROP ---
+
+            const handleDragStart = (e, actionId) => {
+                e.dataTransfer.setData('text/plain', actionId);
+                e.dataTransfer.effectAllowed = 'move';
+                // Atraso mínimo para permitir que o navegador crie a "imagem fantasma"
+                // antes de escondermos o elemento original.
+                setTimeout(() => {
+                    setDraggedActionId(actionId);
+                }, 0);
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault(); // Essencial para permitir o 'drop'
+                e.dataTransfer.dropEffect = 'move';
+            };
+
+            const handleDragEnter = (e, targetActionId) => {
+                e.preventDefault();
+                if (targetActionId !== draggedActionId) {
+                    setDragOverActionId(targetActionId); // Mostra o indicador visual
+                }
+            };
+
+            const handleDragLeave = (e) => {
+                e.preventDefault();
+                // A verificação 'relatedTarget' impede que o 'leave' dispare ao entrar em elementos filhos
+                if (e.currentTarget.contains(e.relatedTarget)) {
+                   setDragOverActionId(null);
+                }
+            };
+
+            const handleDragEnd = () => {
+                setDraggedActionId(null);
+                setDragOverActionId(null);
+            };
+
+            const handleDrop = (e, targetActionId) => {
+                e.preventDefault();
+                const sourceActionId = e.dataTransfer.getData('text/plain');
+                
+                // Limpa os estados visuais
+                setDraggedActionId(null);
+                setDragOverActionId(null);
+
+                if (sourceActionId === targetActionId) return; // Soltou no mesmo lugar
+
+                const sourceIndex = nodeData.actions.findIndex(a => a.id === sourceActionId);
+                const targetIndex = nodeData.actions.findIndex(a => a.id === targetActionId);
+
+                if (sourceIndex === -1 || targetIndex === -1) return; // Algo deu errado
+
+                // Lógica de reordenação
+                const newActions = [...nodeData.actions];
+                const [removed] = newActions.splice(sourceIndex, 1); // Remove o item
+                newActions.splice(targetIndex, 0, removed); // Insere o item na nova posição
+
+                updateNodeDataInFlow({ ...nodeData, actions: newActions });
+            };
+
+            // --- FIM: NOVOS HANDLERS DE DRAG-AND-DROP ---
+
+
             // Verifica se o bloco contém uma ação 'check_pix'
             const hasCheckPix = (nodeData.actions || []).some(a => a.type === 'check_pix');
 
@@ -1102,7 +1231,21 @@
                         </div>
                         
                         {/* Corpo do Modal (Lista de Ações) */}
-                        <div className="modal-body">
+                        <div className="modal-body" 
+                             onDragOver={handleDragOver} 
+                             onDragLeave={(e) => {
+                                 // Limpa o alvo se o rato sair da área do corpo
+                                 if (!e.currentTarget.contains(e.relatedTarget)) {
+                                     setDragOverActionId(null);
+                                 }
+                             }}
+                             onDrop={(e) => { 
+                                 // Se soltar fora de um item, mas dentro do corpo, cancela
+                                 e.preventDefault(); 
+                                 setDraggedActionId(null);
+                                 setDragOverActionId(null);
+                             }}
+                        >
                             {nodeData.actions.length === 0 && ( 
                                 <div style={{padding: '2rem', textAlign: 'center', color: 'var(--text-subtle)'}}> 
                                     Este bloco está vazio. Adicione ações abaixo. 
@@ -1114,7 +1257,16 @@
                                     action={action} 
                                     updateAction={updateAction} 
                                     deleteAction={deleteAction} 
-                                    theme={theme} 
+                                    theme={theme}
+                                    // NOVO: Passando props de D&D
+                                    onDragStart={handleDragStart}
+                                    onDragEnd={handleDragEnd}
+                                    onDragOver={handleDragOver}
+                                    onDragEnter={handleDragEnter}
+                                    onDragLeave={handleDragLeave}
+                                    onDrop={handleDrop}
+                                    isDragging={draggedActionId === action.id}
+                                    isDragOver={dragOverActionId === action.id && draggedActionId !== action.id}
                                 /> 
                             ))}
                         </div>
@@ -1129,8 +1281,6 @@
                             <button className="btn btn-secondary btn-sm" onClick={() => addAction('audio')}>🎵 + Áudio</button>
                             <button className="btn btn-secondary btn-sm" onClick={() => addAction('typing_action')}>✍️ + Digitando</button>
                             <button className="btn btn-secondary btn-sm" onClick={() => addAction('forward_flow')}>↪️ + Encaminhar</button>
-                            {/* REMOVIDO: Botão de Ação de Assinatura */}
-                            {/* <button className="btn btn-secondary btn-sm" onClick={() => addAction('subscription_manager')}>🔐 + Assinatura</button> */}
                             
                             {/* NOVOS BOTÕES */}
                             <button className="btn btn-secondary btn-sm" onClick={() => addAction('check_pix')}>🔍 + Consultar PIX</button>
@@ -1261,7 +1411,6 @@
                      
                      case 'delay': text = `${action.value || 0} ${action.unit === 'minutes' ? 'min' : 's'} de atraso`; break;
                      
-                     // ATUALIZADO: Sumário para Imagem/Vídeo com flags
                      case 'image':
                         text = 'Imagem';
                         if (action.protect_content || action.has_spoiler) {
@@ -1286,10 +1435,6 @@
                      case 'action_pix': text = `PIX de R$${((action.valueInCents || 0) / 100).toFixed(2)}`; break;
                      case 'forward_flow': text = 'Encaminhar fluxo'; break;
                      
-                     // REMOVIDO: Sumário para Assinatura
-                     // case 'subscription_manager': ...
-
-                     // NOVO: Sumário para Randomizador
                      case 'randomizer':
                         text = "Randomizador (A/B)";
                         buttonsSummary = (
@@ -1310,12 +1455,10 @@
                         );
                         break;
                     
-                    // NOVO: Sumário para Consultar PIX
                     case 'check_pix':
                         text = `Consultar PIX: ${action.check_variable || '...'}`;
                         break;
 
-                    // NOVO: Sumário para Adicionar a Grupo
                     case 'add_to_group':
                         text = `Adic. Grupo ${action.chat_id || '...?'} (${action.duration_value || '?'}${action.duration_unit ? action.duration_unit.charAt(0) : ''})`;
                         break;
@@ -1360,7 +1503,7 @@
                         } 
                         
                         {/* Lógica do Rodapé: Prioriza 'check_pix' */}
-                        {hasCheckPix && (
+                        {hasCheckPix && checkPixAction && (
                             <div className="node-footer">
                                 ... Consultando PIX ({checkPixAction.timeout_value || 5} {checkPixAction.timeout_unit === 'minutes' ? 'min' : (checkPixAction.timeout_unit === 'hours' ? 'h' : 's')})
                             </div>
@@ -1480,7 +1623,7 @@
             // Handler: Salvar o fluxo
             const handleSave = () => { 
                 const flowData = { nodes, edges }; 
-                console.log("SALVANDO FLUXO (v3 - PIX e Randomizador):", JSON.stringify(flowData, null, 2)); 
+                console.log("SALVANDO FLUXO (v3.2 - UX Melhorada):", JSON.stringify(flowData, null, 2)); 
                 // Substitua este alerta por sua lógica de API/Backend
                 alert("Fluxo salvo! (Verifique o console)"); 
             };
@@ -1494,7 +1637,7 @@
                 <div className="flow-editor-page">
                     {/* Header Principal */}
                     <div className="flow-header"> 
-                        <h3>Bot Flow Builder Pro (v3)</h3> 
+                        <h3>Bot Flow Builder Pro (v3.2)</h3> 
                         <div style={{ display: 'flex', gap: '0.5rem' }}> 
                             <button className="btn btn-secondary" onClick={toggleTheme} title="Mudar Tema" style={{ width: '44px', padding: '0.7rem' }}> 
                                 {theme === 'light' ? '🌙' : '☀️'} 
