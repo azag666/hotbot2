@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bot Flow Builder Pro - v3.0 (Lógica)</title>
+
+  <!-- CDNs do React e React Flow -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/reactflow@11/dist/umd/index.js"></script>
+
+  <link href="https://unpkg.com/reactflow@11/dist/style.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* * ======================================
+     * CSS REFACTOR PARA DARK MODE (Variáveis Abstratas)
+     * ======================================
+    */
+    :root {
+        --brand-primary: #00F5A0;
+        --brand-secondary: #00B372;
+
+        /* Light Mode (Default) */
+        --bg-surface: #ffffff;      /* Fundo de elementos (nós, modais, header) */
+        --bg-canvas: #f8f9fa;       /* Fundo do editor (grelha) */
+        --bg-ui-soft: #f1f3f5;      /* Fundo de botões secundários */
+        --bg-border: #e9ecef;       /* Bordas subtis */
+
+        --text-main: #212529;       /* Texto principal */
+        --text-subtle: #495057;     /* Texto secundário */
+        --text-faint: #adb5bd;      /* Texto "cinzento" (handles) */
+
+        --danger-surface: #fff5f5;
+        --danger-main: #c92a2a;
+        --danger-border: #ffa8a8;
+
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+
+        /* Transição suave de tema */
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    html.dark {
+        /* Dark Mode */
+        --bg-surface: #1a1a1a;      /* Fundo de elementos (nós, modais, header) */
+        --bg-canvas: #111111;       /* Fundo do editor (grelha) */
+        --bg-ui-soft: #242424;      /* Fundo de botões secundários */
+        --bg-border: #2d2d2d;       /* Bordas subtis */
+
+        --text-main: #e5e5e5;       /* Texto principal */
+        --text-subtle: #a3a3a3;     /* Texto secundário */
+        --text-faint: #5f5f5f;      /* Texto "cinzento" (handles) */
+
+        --danger-surface: #441C24;
+        --danger-main: #F87171;
+        --danger-border: #7f1d1d;
+    }
+
+    body, html, #root {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-sans);
+        background: var(--bg-canvas); /* Usa variável */
+        color: var(--text-main);      /* Usa variável */
+    }
+    .flow-editor-page {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .flow-header {
+        padding: 1rem 1.5rem;
+        background: var(--bg-surface); /* Usa variável */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 11;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        border-bottom: 1px solid var(--bg-border); /* Adicionado para Dark Mode */
+        transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.7rem 1.4rem;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        transition: all 0.2s ease-in-out;
+    }
+    .btn:hover {
+        transform: translateY(-2px);
+    }
+    .btn-primary {
+        background: var(--brand-primary);
+        color: #000;
+        box-shadow: 0 4px 15px rgba(0, 245, 160, 0.2);
+    }
+    .btn-secondary {
+        background-color: var(--bg-ui-soft);    /* Usa variável */
+        color: var(--text-subtle);          /* Usa variável */
+        border: 1px solid var(--bg-border);     /* Usa variável */
+    }
+    .btn-danger {
+        background-color: var(--danger-surface); /* Usa variável */
+        color: var(--danger-main);           /* Usa variável */
+        border: 1px solid var(--danger-border);  /* Usa variável */
+    }
+    .btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
+    }
+
+    /* Estilos dos Nós */
+    .reactflow-wrapper {
+        flex-grow: 1;
+        position: relative;
+        background-color: var(--bg-canvas); /* Usa variável */
+        background-image: radial-gradient(var(--text-faint) 0.5px, transparent 0.5px); /* Usa variável */
+        background-size: 20px 20px;
+        transition: background-color 0.3s ease;
+    }
+    .react-flow__node {
+        background: var(--bg-surface);        /* Usa variável */
+        border: 1px solid var(--bg-border);     /* Usa variável */
+        border-radius: 12px;
+        padding: 0;
+        width: 300px;
+        font-family: var(--font-sans);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.06);
+        color: var(--text-main);              /* Usa variável */
+        transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.2s ease;
+    }
+    .react-flow__node.selected {
+        border: 2px solid var(--brand-secondary);
+        box-shadow: 0 0 20px rgba(0, 245, 160, 0.7);
+    }
+    .node-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 600;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--bg-border); /* Usa variável */
+        color: var(--text-main);                 /* Usa variável */
+        border-radius: 12px 12px 0 0;
+        transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    .node-content-wrapper {
+        padding: 0;
+        font-size: 0.9rem;
+        color: var(--text-subtle);               /* Usa variável */
+        position: relative; /* Necessário para handles de botões */
+    }
+    .action-item {
+        display: flex;
+        align-items: flex-start; /* Alinha no topo para acomodar vários botões */
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--bg-ui-soft); /* Usa variável */
+        position: relative; /* Para o handle do botão */
+    }
+    .action-item:last-child {
+        border-bottom: none;
+    }
+    .action-item-icon {
+        font-size: 1rem;
+        flex-shrink: 0;
+        margin-top: 2px; /* Ajusta alinhamento vertical */
+    }
+    .action-content { /* Wrapper para texto e botões */
+        display: flex;
+        flex-direction: column;
+        overflow: hidden; /* Garante que o conteúdo não ultrapasse */
+        flex-grow: 1;
+    }
+    .action-item-text {
+        white-space: normal; /* Permite quebra de linha */
+        color: var(--text-subtle);
+        margin-bottom: 0.5rem; /* Espaço antes dos botões */
+        word-break: break-word; /* Quebra palavras longas */
+    }
+    .action-item-text:only-child {
+         margin-bottom: 0; /* Remove margem se não houver botões */
+    }
+    .action-item-text em {
+        color: var(--text-faint);                /* Usa variável */
+        font-style: normal;
+    }
+    /* Container para múltiplos botões */
+    .action-buttons-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem; /* Espaço entre botões */
+        align-items: flex-start; /* Alinha botões à esquerda */
+        position: relative; /* Para handles */
+    }
+    /* Estilo para cada botão individual (resumo) */
+    .action-button-summary {
+        background-color: var(--bg-ui-soft);
+        border: 1px solid var(--bg-border);
+        color: var(--text-subtle);
+        padding: 0.3rem 0.8rem; /* Aumenta padding */
+        border-radius: 6px;
+        font-size: 0.85rem; /* Aumenta fonte */
+        white-space: nowrap;
+        max-width: 100%; /* Permite ocupar largura */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: inline-block; /* Para ficar lado a lado com o handle */
+        position: relative; /* Para o handle ficar posicionado corretamente */
+        margin-right: 25px; /* Espaço para o handle */
+    }
+    .node-footer {
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
+        color: var(--brand-secondary);
+        font-weight: 500;
+        background: #f0fff8;
+        border-top: 1px solid var(--bg-border);  /* Usa variável */
+    }
+    html.dark .node-footer {
+        background: #002b1a; /* Verde escuro para Dark Mode */
+        border-top: 1px solid #004d2d;
+    }
+
+    /* ========== BARRA DE FERRAMENTAS DO NÓ ========== */
+    .node-toolbar {
+        position: absolute;
+        top: -38px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 0.5rem;
+        background: var(--bg-surface);         /* Usa variável */
+        padding: 0.4rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        z-index: 10;
+        transition: background-color 0.3s ease;
+    }
+    .toolbar-button {
+        background: var(--bg-ui-soft);           /* Usa variável */
+        border: 1px solid var(--bg-border);      /* Usa variável */
+        color: var(--text-subtle);           /* Usa variável */
+        border-radius: 6px;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .toolbar-button:hover {
+        background: var(--bg-border);            /* Usa variável */
+        color: var(--text-main);             /* Usa variável */
+    }
+    .toolbar-button.btn-danger:hover {
+        background: var(--danger-surface);       /* Usa variável */
+        color: var(--danger-main);           /* Usa variável */
+        border-color: var(--danger-border);      /* Usa variável */
+    }
+
+    /* Mostrar barra de ferramentas ao pairar (hover) ou selecionar */
+    .node-toolbar {
+        display: none;
+    }
+    .react-flow__node:hover .node-toolbar,
+    .react-flow__node.selected .node-toolbar {
+        display: flex;
+    }
+
+
+    /* Conectores (Handles) */
+    .react-flow__handle {
+        width: 10px;
+        height: 10px;
+        background: var(--bg-ui-soft);           /* Usa variável */
+        border: 1px solid var(--text-faint);     /* Usa variável */
+        border-radius: 50%;
+        transition: all 0.2s ease;
+        z-index: 1; /* Garante que fique acima do conteúdo do nó */
+    }
+    .react-flow__handle-bottom {
+        transform: translate(-50%, -50%);
+        bottom: -5px;
+    }
+    .react-flow__handle-top {
+        transform: translate(-50%, -50%);
+        top: -5px;
+    }
+    .react-flow__handle:hover {
+        border-color: var(--brand-secondary);
+        background: var(--brand-primary);
+        width: 12px;
+        height: 12px;
+    }
+
+    /* Handles de Saída Condicionais (Com/Sem Resp) do Bloco */
+    .react-flow__handle[data-handleid="a"] { left: 30%; }
+    .react-flow__handle[data-handleid="b"] { left: 70%; }
+
+    /* Handle de Saída para Botões (lado direito) */
+    .react-flow__handle.handle-button {
+        position: absolute !important; /* Sobrescreve posicionamento padrão */
+        right: -15px !important; /* Posiciona à direita do botão */
+        top: 50% !important; /* Centraliza verticalmente no botão */
+        transform: translateY(-50%) !important;
+        left: auto !important; /* Reseta o left */
+        bottom: auto !important; /* Reseta o bottom */
+    }
+
+
+    /* Estilos dos tipos de nós */
+    .react-flow__node-trigger .node-header { background: #e7f5ff; }
+    .react-flow__node-actionBlock .node-header { background: var(--bg-ui-soft); } /* Usa variável */
+
+    html.dark .react-flow__node-trigger .node-header { background: #002a4d; }
+    html.dark .react-flow__node-actionBlock .node-header { background: var(--bg-ui-soft); }
+
+    /* Botão de Adicionar Bloco (UI Fixa) */
+    .add-block-ui-button {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        z-index: 1001;
+        background: var(--brand-primary);
+        color: #000;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: none;
+        font-size: 30px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+    .add-block-ui-button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 16px rgba(0, 245, 160, 0.4); /* Sombra mais forte */
+    }
+
+    /* UI Moderna (Controlos, Arestas) */
+    .react-flow__controls {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        border-radius: 8px;
+    }
+    .react-flow__controls .react-flow__controls-button {
+        background: var(--bg-surface);  /* Usa variável */
+        border: none;
+        color: var(--text-subtle);    /* Usa variável */
+    }
+    .react-flow__controls .react-flow__controls-button:hover {
+        background: var(--bg-ui-soft);  /* Usa variável */
+    }
+    .react-flow__edge-path {
+        stroke-width: 2;
+        stroke: #b1b1b7; /* Cor base da linha */
+    }
+    html.dark .react-flow__edge-path {
+        stroke: #5a5a5a; /* Linhas mais escuras no modo escuro */
+    }
+    .react-flow__edge.selected .react-flow__edge-path {
+        stroke: var(--brand-secondary);
+    }
+
+
+    /* Modal de Edição */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(5px);
+    }
+    .modal-content {
+        background: var(--bg-surface); /* Usa variável */
+        padding: 0;
+        border-radius: 12px;
+        width: 600px;
+        max-width: 90%;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        transition: background-color 0.3s ease;
+    }
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--bg-border); /* Usa variável */
+        transition: border-color 0.3s ease;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.25rem; }
+    .modal-header .close-btn {
+        background: none;
+        border: none;
+        font-size: 2rem;
+        color: var(--text-faint); /* Usa variável */
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    }
+    .modal-body {
+        padding: 0;
+        max-height: 60vh;
+        overflow-y: auto;
+        background: var(--bg-canvas); /* Usa variável */
+        transition: background-color 0.3s ease;
+    }
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        border-top: 1px solid var(--bg-border); /* Usa variável */
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: border-color 0.3s ease;
+    }
+    .modal-actions-menu {
+        padding: 1rem 1.5rem;
+        border-top: 2px dashed var(--bg-border); /* Usa variável */
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        transition: border-color 0.3s ease;
+    }
+
+    /* Inputs do Modal */
+    .form-group { margin-bottom: 1rem; position: relative; }
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: var(--text-subtle); /* Usa variável */
+        font-size: 0.9rem;
+    }
+    /* Estilo para checkbox */
+    .form-group-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+    .form-group-checkbox input {
+        width: auto;
+        height: 1.2em;
+        cursor: pointer;
+    }
+    .form-group-checkbox label {
+        margin-bottom: 0;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    /* Estilo para grupo de input + select lado a lado */
+    .input-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .input-group .form-input {
+        flex: 1;
+    }
+    .input-group .form-select {
+        width: 120px;
+    }
+    .form-input, .form-textarea, .form-select {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--bg-border);  /* Usa variável */
+        background: var(--bg-surface);     /* Usa variável */
+        color: var(--text-main);         /* Usa variável */
+        font-size: 1rem;
+        box-sizing: border-box;
+        font-family: var(--font-sans);
+        transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+        outline: none;
+        border-color: var(--brand-primary);
+        background: var(--bg-surface); /* Usa variável */
+        box-shadow: 0 0 0 4px rgba(0, 245, 160, 0.2);
+    }
+    .form-note {
+        font-size: 0.8rem;
+        color: var(--text-subtle);
+        margin-top: 0.5rem;
+    }
+    /* Estilo para mostrar link final com click_id */
+    .final-link-display {
+        background-color: var(--bg-ui-soft);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        color: var(--text-subtle);
+        margin-top: 0.5rem;
+        word-break: break-all; /* Quebra URLs longas */
+    }
+    .final-link-display code {
+        color: var(--brand-secondary);
+        font-weight: 600;
+    }
+
+
+    /* Editor de Ação Individual (Dentro do Modal) */
+    .action-editor {
+        padding: 1.5rem;
+        background: var(--bg-surface);     /* Usa variável */
+        border-bottom: 1px solid var(--bg-border); /* Usa variável */
+        transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .action-editor-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    .action-editor-header h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* Rodapé do Bloco (Aguardar Resposta) */
+    .block-footer-editor {
+        padding: 1.5rem;
+        background: var(--bg-surface); /* Usa variável */
+        border-top: 1px solid var(--bg-border); /* Usa variável */
+        transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* ESTILO PARA MENSAGEM DE ERRO */
+     .error-message {
+        position: absolute;
+        top: 80px; /* Abaixo do header */
+        left: 50%;
+        transform: translateX(-50%);
+        background-color: var(--danger-surface);
+        color: var(--danger-main);
+        border: 1px solid var(--danger-border);
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        z-index: 2000;
+        font-weight: 600;
+    }
+
+    /* Estilos para lista de botões no modal */
+    .button-list-editor {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px dashed var(--bg-border);
+    }
+    .button-editor-item {
+        background: var(--bg-canvas);
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid var(--bg-border);
+    }
+    .button-editor-item .form-group {
+        margin-bottom: 0.75rem; /* Menor margem interna */
+    }
+    .button-editor-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+    .button-editor-controls label {
+        margin-bottom: 0; /* Remove margem do label */
+        font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    window.onload = function() {
+        // Garante que o app só inicialize após o DOM estar pronto
+        initializeApp();
+    };
+
+    function initializeApp() {
+        const { useState, useCallback, useEffect, useRef } = window.React;
+        const { createRoot } = window.ReactDOM;
+        const {
+            ReactFlowProvider,
+            ReactFlow,
+            useNodesState,
+            useEdgesState,
+            addEdge,
+            Background,
+            Controls,
+            Handle,
+            Position,
+            useReactFlow
+        } = window.ReactFlow;
+
+        // ----- DADOS INICIAIS MOCKADOS -----
+        // (Simula links que o usuário já cadastrou no sistema dele)
+        const mockRegisteredLinks = [
+            { id: 'chk_alpha', name: 'Checkout - Produto Alpha', url: 'https://checkout.hottrack.com/prod-alpha' },
+            { id: 'chk_beta', name: 'Checkout - Produto Beta', url: 'https://checkout.hottrack.com/prod-beta' },
+            { id: 'obg_alpha', name: 'Obrigado - Produto Alpha', url: 'https://obrigado.hottrack.com/alpha' },
+        ];
+
+        // --- Nós Iniciais para Exemplo ---
+        const mockInitialNodes = [
+          {
+            id: 'start',
+            type: 'trigger',
+            position: { x: 400, y: 50 },
+            data: {},
+            deletable: false // O nó inicial não pode ser deletado
+          },
+          {
+            id: 'block1',
+            type: 'actionBlock',
+            position: { x: 400, y: 200 },
+            data: {
+                actions: [
+                    {
+                        id: 'a1', type: 'message', text: "Escolha uma opção:",
+                        buttons: [ // Array de botões
+                            { id: `btn_${Date.now()}_1`, type: 'goToBlock', text: "Opção A (Bloco 2)" },
+                            { id: `btn_${Date.now()}_2`, type: 'link', text: "Comprar Alpha", selectedLinkId: 'chk_alpha', url: 'https://checkout.hottrack.com/prod-alpha' },
+                            { id: `btn_${Date.now()}_3`, type: 'link', text: "Comprar Beta", selectedLinkId: 'chk_beta', url: 'https://checkout.hottrack.com/prod-beta' },
+                        ]
+                    },
+                    { id: 'a2', type: 'delay', value: 2, unit: 'seconds' },
+                    { id: 'a3', type: 'image', imageUrl: 'id_da_foto_123', caption: 'Exemplo de Imagem', protect_content: true, has_spoiler: false }
+                    // Ação de assinatura removida
+                ],
+                waitForReply: false,
+                replyTimeoutValue: 5,
+                replyTimeoutUnit: 'minutes'
+            }
+          },
+          { // Bloco de exemplo para testar o botão "Ir para Bloco"
+            id: 'block2',
+            type: 'actionBlock',
+            position: { x: 750, y: 250 },
+            data: {
+                actions: [ { id: 'b1', type: 'message', text: "Você escolheu a Opção A!" } ],
+                 waitForReply: false, replyTimeoutValue: 5, replyTimeoutUnit: 'minutes'
+            }
+          }
+        ];
+        
+        // --- Arestas Iniciais para Exemplo ---
+        // Conecta o primeiro botão do 'block1' ao 'block2'
+        const firstButtonId = mockInitialNodes[1]?.data?.actions?.[0]?.buttons?.[0]?.id;
+        const mockInitialEdges = [
+            // Conecta 'start' ao 'block1'
+            { id: 'edge-start-block1', source: 'start', target: 'block1', type: 'smoothstep' },
+            // Conecta o botão "Opção A" ao 'block2', se o botão existir
+            firstButtonId ? { id: `edge-${firstButtonId}-block2`, source: 'block1', sourceHandle: firstButtonId, target: 'block2', type: 'smoothstep' } : null
+        ].filter(Boolean); // filter(Boolean) remove entradas nulas caso o ID do botão não seja encontrado
+
+
+        /**
+         * ==========================================================
+         * COMPONENTE 4: Utilitários
+         * ==========================================================
+         */
+        
+        // Retorna ícone e nome para cada tipo de ação (para UI)
+        function getActionInfo(type) {
+             switch (type) {
+                case 'message': return { icon: '💬', name: 'Mensagem' };
+                case 'delay': return { icon: '⏱️', name: 'Atraso' };
+                case 'image': return { icon: '🖼️', name: 'Imagem' };
+                case 'video': return { icon: '🎬', name: 'Vídeo' };
+                case 'audio': return { icon: '🎵', name: 'Áudio' };
+                case 'typing_action': return { icon: '✍️', name: 'Digitando' };
+                case 'action_pix': return { icon: '💳', name: 'Gerar PIX' };
+                case 'forward_flow': return { icon: '↪️', name: 'Encaminhar Fluxo' };
+                // NOVO: Ação de Assinatura
+                // case 'subscription_manager': return { icon: '🔐', name: 'Gerenciar Assinatura' }; (Removido)
+                
+                // NOVAS AÇÕES
+                case 'randomizer': return { icon: '🔀', name: 'Randomizador (A/B)' };
+                case 'check_pix': return { icon: '🔍', name: 'Consultar Status PIX' };
+                case 'add_to_group': return { icon: '👥', name: 'Adicionar a Grupo' };
+
+                default: return { icon: '❓', name: 'Ação' };
+            }
+        }
+
+        /**
+         * ==========================================================
+         * COMPONENTE 3: Editor de Ação (Dentro do Modal)
+         * ==========================================================
+         */
+        
+        // Componente que renderiza o formulário de edição para UMA ação
+        function ActionEditor({ action, updateAction, deleteAction, theme }) {
+            const { icon, name } = getActionInfo(action.type);
+            const textInputRef = useRef(null); // Para focar em textareas
+
+            // Handler genérico para campos do formulário (input, select, textarea, checkbox)
+            const handleChange = (e) => {
+                const { name, value, type, checked } = e.target;
+                // Usa 'checked' se for checkbox, senão usa 'value'
+                const finalValue = type === 'checkbox' ? checked : value;
+                updateAction(action.id, { ...action, [name]: finalValue });
+            };
+
+            // Handler para campos DENTRO de um botão específico (ação de Mensagem)
+            const handleButtonChange = (buttonIndex, field, value) => {
+                const updatedButtons = [...(action.buttons || [])];
+                updatedButtons[buttonIndex] = { ...updatedButtons[buttonIndex], [field]: value };
+                updateAction(action.id, { ...action, buttons: updatedButtons });
+            };
+
+            // Handler para TIPO de um botão específico (Link ou Ir para Bloco)
+            const handleButtonTypeChange = (buttonIndex, newType) => {
+                const updatedButtons = [...(action.buttons || [])];
+                const currentButton = updatedButtons[buttonIndex];
+                updatedButtons[buttonIndex] = { ...currentButton, type: newType };
+
+                // Limpa dados irrelevantes ao trocar tipo
+                if (newType === 'link') {
+                    delete updatedButtons[buttonIndex].blockId; 
+                    updatedButtons[buttonIndex].url = '';
+                    updatedButtons[buttonIndex].selectedLinkId = '';
+                } else if (newType === 'goToBlock') {
+                    delete updatedButtons[buttonIndex].url;
+                    delete updatedButtons[buttonIndex].selectedLinkId;
+                }
+                updateAction(action.id, { ...action, buttons: updatedButtons });
+            };
+
+            // Handler para seleção de Link Pré-Cadastrado DENTRO de um botão
+            const handleLinkSelectChange = (buttonIndex, selectedId) => {
+                const selectedLink = mockRegisteredLinks.find(link => link.id === selectedId);
+                const updatedButtons = [...(action.buttons || [])];
+                updatedButtons[buttonIndex] = {
+                    ...updatedButtons[buttonIndex],
+                    selectedLinkId: selectedId,
+                    url: selectedLink ? selectedLink.url : '' // Guarda a URL base
+                };
+                 updateAction(action.id, { ...action, buttons: updatedButtons });
+            };
+
+            // Adiciona um novo botão à lista (na ação de Mensagem)
+            const addButton = () => {
+                const newButton = {
+                    id: `btn_${action.id}_${Date.now()}`, // ID único para o handle
+                    type: 'link', // Default
+                    text: '',
+                    url: '',
+                    selectedLinkId: ''
+                };
+                const updatedButtons = [...(action.buttons || []), newButton];
+                updateAction(action.id, { ...action, buttons: updatedButtons });
+            };
+
+            // Remove um botão da lista
+            const removeButton = (buttonIndex) => {
+                const updatedButtons = (action.buttons || []).filter((_, index) => index !== buttonIndex);
+                updateAction(action.id, { ...action, buttons: updatedButtons });
+            };
+
+            // Renderiza o formulário específico para o tipo de ação
+            const renderEditor = () => {
+                 switch (action.type) {
+                    case 'message':
+                        return (
+                           <>
+                            <div className="form-group">
+                                <label>Texto da Mensagem</label>
+                                <textarea ref={textInputRef} name="text" className="form-textarea" rows="4" value={action.text || ''} onChange={handleChange} />
+                            </div>
+                            <hr style={{border: 'none', borderTop: '1px solid var(--bg-border)', margin: '1.5rem 0'}}/>
+
+                            {/* Lista de Botões Editáveis */}
+                            <div className="button-list-editor">
+                                <label style={{ fontWeight: 600, display: 'block', marginBottom: '1rem' }}>Botões</label>
+                                {(action.buttons || []).map((button, index) => (
+                                    <div key={button.id || index} className="button-editor-item">
+                                        <div className="button-editor-controls">
+                                             <label>Botão #{index + 1}</label>
+                                             <button className="btn btn-danger btn-sm" onClick={() => removeButton(index)}>Remover</button>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Texto do Botão</label>
+                                            <input
+                                                type="text"
+                                                className="form-input"
+                                                value={button.text || ''}
+                                                onChange={(e) => handleButtonChange(index, 'text', e.target.value)}
+                                                placeholder="Ex: Saiba Mais"
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Tipo de Ação</label>
+                                            <select
+                                                className="form-select"
+                                                value={button.type || 'link'}
+                                                onChange={(e) => handleButtonTypeChange(index, e.target.value)}
+                                            >
+                                                <option value="link">🔗 Abrir Link (HotTrack)</option>
+                                                <option value="goToBlock">➡️ Ir para Bloco</option>
+                                            </select>
+                                        </div>
+
+                                        {/* Campos Condicionais por Tipo de Botão */}
+                                        {button.type === 'link' && (
+                                            <>
+                                                <div className="form-group">
+                                                    <label>Selecionar Link HotTrack</label>
+                                                    <select
+                                                        className="form-select"
+                                                        value={button.selectedLinkId || ''}
+                                                        onChange={(e) => handleLinkSelectChange(index, e.target.value)}
+                                                    >
+                                                        <option value="">-- Selecione um link --</option>
+                                                        {mockRegisteredLinks.map(link => (
+                                                            <option key={link.id} value={link.id}>{link.name}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                {button.url && (
+                                                    <div className="final-link-display">
+                                                        Link final (exemplo): <br/>
+                                                        <code>{button.url}?click_id={'{{click_id}}'}</code>
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                        {button.type === 'goToBlock' && (
+                                            <p className="form-note">Arraste o conector deste botão no bloco para ligá-lo a outro.</p>
+                                        )}
+                                    </div>
+                                ))}
+                                <button className="btn btn-secondary btn-sm" onClick={addButton} style={{width: '100%', marginTop: '0.5rem'}}>
+                                    + Adicionar Botão
+                                </button>
+                            </div>
+                           </>
+                        );
+                    
+                    case 'delay':
+                        return ( <div className="form-group"> <label>Aguardar por</label> <div className="input-group"> <input name="value" type="number" className="form-input" value={action.value || 1} onChange={handleChange} min="1"/> <select name="unit" className="form-select" value={action.unit || 'seconds'} onChange={handleChange}> <option value="seconds">segundos</option> <option value="minutes">minutos</option> </select> </div> </div> );
+                    
+                    // ATUALIZADO: Checkboxes adicionados para Imagem e Vídeo
+                    case 'image': case 'video':
+                        const urlField = action.type === 'image' ? 'imageUrl' : 'videoUrl';
+                        const captionLabel = 'Legenda';
+                        const captionField = 'caption';
+                        return (<>
+                            <div className="form-group"><label>File ID ou URL d{action.type === 'image' ? 'a Imagem' : 'o Vídeo'}</label><input name={urlField} type="text" className="form-input" value={action[urlField] || ''} onChange={handleChange} /></div>
+                            <div className="form-group">
+                                <label>{captionLabel}</label>
+                                <textarea ref={textInputRef} name={captionField} className="form-textarea" rows="2" value={action[captionField] || ''} onChange={handleChange} />
+                            </div>
+                            <hr style={{border: 'none', borderTop: '1px dashed var(--bg-border)', margin: '1rem 0'}}/>
+                            {/* Checkbox para Proteger Conteúdo */}
+                            <div className="form-group-checkbox">
+                                <input name="protect_content" type="checkbox" id={`protect_content_${action.id}`} checked={!!action.protect_content} onChange={handleChange} />
+                                <label htmlFor={`protect_content_${action.id}`}>Proteger Conteúdo (Impede salvar/encaminhar)</label>
+                            </div>
+                            {/* Checkbox para Marcar como Spoiler */}
+                            <div className="form-group-checkbox">
+                                <input name="has_spoiler" type="checkbox" id={`has_spoiler_${action.id}`} checked={!!action.has_spoiler} onChange={handleChange} />
+                                <label htmlFor={`has_spoiler_${action.id}`}>Marcar como Spoiler (Mídia borrada)</label>
+                            </div>
+                        </>);
+                    
+                    case 'audio':
+                         return (<> <div className="form-group"><label>File ID ou URL do Áudio</label><input name="audioUrl" type="text" className="form-input" value={action.audioUrl || ''} onChange={handleChange} /></div> <div className="form-group"> <label>Duração (s) (para "gravando...")</label> <input name="durationInSeconds" type="number" className="form-input" value={action.durationInSeconds || 0} onChange={handleChange} min="0" /> </div> </>);
+                    
+                    case 'typing_action': 
+                        return ( <div className="form-group"> <label>Duração do "Digitando..."</label> <div className="input-group"> <input name="value" type="number" className="form-input" value={action.value || 1} onChange={handleChange} min="1"/> <select name="unit" className="form-select" value={action.unit || 'seconds'} onChange={handleChange}> <option value="seconds">segundos</option> <option value="minutes">minutos</option> </select> </div> </div> );
+                    
+                    case 'action_pix': 
+                        return (<> <div className="form-group"><label>Valor (centavos)</label><input name="valueInCents" type="number" className="form-input" value={action.valueInCents || 0} onChange={handleChange} /></div> <div className="form-group"> <label>Texto da Mensagem</label> <textarea ref={textInputRef} name="pixMessageText" className="form-textarea" rows="3" value={action.pixMessageText || ''} onChange={handleChange} placeholder="Ex: PIX Gerado! Copie o código abaixo..." /> </div> </>);
+                    
+                    case 'forward_flow': 
+                        return ( <div className="form-group"> <label>ID do Fluxo para encaminhar</label> <input name="targetFlowId" type="text" className="form-input" value={action.targetFlowId || ''} onChange={handleChange} placeholder="Cole o ID do fluxo aqui" /> </div> );
+                    
+                    // REMOVIDO: Editor para Gerenciar Assinatura
+                    // case 'subscription_manager': (removido)
+
+                    // NOVO: Editor para Randomizador
+                    case 'randomizer':
+                        return (
+                            <p className="form-note">
+                                <strong>Randomizador (A/B)</strong><br/>
+                                Esta ação divide o fluxo aleatoriamente (50/50).
+                                <br/><br/>
+                                Arraste os conectores <strong>'Caminho A'</strong> e <strong>'Caminho B'</strong> no bloco para ligá-los a outros blocos.
+                            </p>
+                        );
+
+                    // NOVO: Editor para Consultar PIX
+                    case 'check_pix':
+                        return (<>
+                            <div className="form-group">
+                                <label>Variável ou ID da Transação a Consultar</label>
+                                <input name="check_variable" type="text" className="form-input" value={action.check_variable || '{{last_pix_id}}'} onChange={handleChange} />
+                            </div>
+                            <div className="form-group">
+                                <label>Timeout (Tempo máximo de espera)</label>
+                                <div className="input-group">
+                                    <input name="timeout_value" type="number" className="form-input" value={action.timeout_value || 5} onChange={handleChange} min="1"/>
+                                    <select name="timeout_unit" className="form-select" value={action.timeout_unit || 'minutes'} onChange={handleChange}>
+                                        <option value="seconds">segundos</option>
+                                        <option value="minutes">minutos</option>
+                                        <option value="hours">horas</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <p className="form-note">
+                                <strong>Ação Condicional:</strong> Esta ação habilita as saídas <strong>'PIX Pago'</strong> e <strong>'PIX Pendente'</strong> no rodapé deste bloco.
+                            </p>
+                        </>);
+                    
+                    // NOVO: Editor para Adicionar a Grupo (Substitui Assinatura)
+                    case 'add_to_group':
+                         return (<>
+                            <div className="form-group">
+                                <label>ID do Grupo/Canal Privado</label>
+                                <input name="chat_id" type="text" className="form-input" value={action.chat_id || ''} onChange={handleChange} placeholder="Ex: -100123456789" />
+                            </div>
+                            <div className="form-group">
+                                <label>Duração da Assinatura (0 = permanente)</label>
+                                <div className="input-group">
+                                    <input name="duration_value" type="number" className="form-input" value={action.duration_value || 30} onChange={handleChange} min="0"/>
+                                    <select name="duration_unit" className="form-select" value={action.duration_unit || 'days'} onChange={handleChange}>
+                                        <option value="minutes">minutos</option>
+                                        <option value="hours">horas</option>
+                                        <option value="days">dias</option>
+                                    </select>
+                                </div>
+                            </div>
+                             <p className="form-note">
+                                <strong>Atenção:</strong> O bot deve ser <strong>administrador</strong> do grupo/canal com as permissões corretas (convidar e/ou banir usuários).
+                            </p>
+                        </>);
+
+                    default: return <p>Ação não configurável.</p>;
+                }
+            }
+
+            return (
+                <div className="action-editor">
+                    <div className="action-editor-header">
+                        <h4>{icon} {name}</h4>
+                        <button className="btn btn-danger btn-sm" onClick={() => deleteAction(action.id)}>Excluir Ação</button>
+                    </div>
+                    {renderEditor()}
+                </div>
+            );
+        }
+
+        /**
+         * ==========================================================
+         * COMPONENTE 3: Modal de Edição (O container principal)
+         * ==========================================================
+         */
+        
+        // Componente que renderiza o Modal completo, listando as ações
+        function EditorModal({ node, setNodes, setSelectedNode, theme }) {
+            // Se nenhum nó estiver selecionado, não renderiza nada
+            if (!node) return null;
+            
+            // Define o estado inicial dos dados do nó, garantindo que 'actions' seja sempre um array
+            const getInitialData = () => {
+                const data = node.data || {};
+                return {
+                    actions: Array.isArray(data.actions) ? data.actions : [],
+                    waitForReply: data.waitForReply || false,
+                    replyTimeoutValue: data.replyTimeoutValue || 5,
+                    replyTimeoutUnit: data.replyTimeoutUnit || 'minutes'
+                };
+            };
+            
+            const [nodeData, setNodeData] = useState(getInitialData);
+            
+            // Atualiza o estado interno do modal se o nó selecionado mudar
+            useEffect(() => { 
+                setNodeData(getInitialData());
+            }, [node]);
+            
+            // Função para atualizar os dados do nó no fluxo principal (React Flow)
+            const updateNodeDataInFlow = (newData) => { 
+                setNodeData(newData); // Atualiza o estado interno do modal
+                // Atualiza o nó específico na lista global de nós
+                setNodes(nds => nds.map(n => 
+                    n.id === node.id ? { ...n, data: newData } : n
+                )); 
+            };
+            
+            // Adiciona uma nova ação ao nó
+            const addAction = (type) => { 
+                const newAction = { id: `a${Date.now()}`, type }; 
+                // Define valores padrão para a nova ação
+                switch (type) { 
+                    case 'message': newAction.text = ''; newAction.buttons = []; break; 
+                    case 'delay': newAction.value = 1; newAction.unit = 'seconds'; break; 
+                    case 'action_pix': newAction.valueInCents = 100; newAction.pixMessageText = 'PIX Gerado!'; break; 
+                    case 'typing_action': newAction.value = 1; newAction.unit = 'seconds'; break;
+                    // REMOVIDO: Valores Padrão para Assinatura
+                    // case 'subscription_manager': ...
+                        
+                    // NOVO: Valores Padrão para Mídia
+                    case 'image':
+                    case 'video':
+                        newAction.protect_content = false;
+                        newAction.has_spoiler = false;
+                        break;
+                    
+                    // NOVOS: Valores Padrão
+                    case 'randomizer': 
+                        // IDs únicos para os handles
+                        newAction.path_a_id = `rand_${newAction.id}_a`; 
+                        newAction.path_b_id = `rand_${newAction.id}_b`; 
+                        break;
+                    case 'check_pix':
+                        newAction.check_variable = '{{last_pix_id}}';
+                        newAction.timeout_value = 5;
+                        newAction.timeout_unit = 'minutes';
+                        break;
+                    case 'add_to_group':
+                        newAction.chat_id = '';
+                        newAction.duration_value = 30;
+                        newAction.duration_unit = 'days';
+                        break;
+                } 
+                // Atualiza o fluxo com a nova lista de ações
+                updateNodeDataInFlow({ ...nodeData, actions: [...nodeData.actions, newAction] }); 
+            };
+            
+            // Atualiza uma ação existente
+            const updateAction = (actionId, updatedAction) => { 
+                updateNodeDataInFlow({ 
+                    ...nodeData, 
+                    actions: nodeData.actions.map(a => a.id === actionId ? updatedAction : a) 
+                }); 
+            };
+            
+            // Deleta uma ação
+            const deleteAction = (actionId) => { 
+                updateNodeDataInFlow({ 
+                    ...nodeData, 
+                    actions: nodeData.actions.filter(a => a.id !== actionId) 
+                }); 
+            };
+            
+            // Handler para as configurações do rodapé do bloco (Aguardar Resposta)
+            const handleBlockConfigChange = (e) => { 
+                const { name, value, type, checked } = e.target; 
+                const finalValue = type === 'checkbox' ? checked : value; 
+                updateNodeDataInFlow({ ...nodeData, [name]: finalValue }); 
+            };
+            
+            // Fecha o modal
+            const handleClose = () => { 
+                setSelectedNode(null); 
+            };
+
+            // Verifica se o bloco contém uma ação 'check_pix'
+            const hasCheckPix = (nodeData.actions || []).some(a => a.type === 'check_pix');
+
+            return (
+                <div className="modal-overlay" onClick={handleClose}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        {/* Header do Modal */}
+                        <div className="modal-header"> 
+                            <h3>Editar Bloco de Ações</h3> 
+                            <button onClick={handleClose} className="close-btn">&times;</button> 
+                        </div>
+                        
+                        {/* Corpo do Modal (Lista de Ações) */}
+                        <div className="modal-body">
+                            {nodeData.actions.length === 0 && ( 
+                                <div style={{padding: '2rem', textAlign: 'center', color: 'var(--text-subtle)'}}> 
+                                    Este bloco está vazio. Adicione ações abaixo. 
+                                </div> 
+                            )}
+                            {nodeData.actions.map(action => ( 
+                                <ActionEditor 
+                                    key={action.id} 
+                                    action={action} 
+                                    updateAction={updateAction} 
+                                    deleteAction={deleteAction} 
+                                    theme={theme} 
+                                /> 
+                            ))}
+                        </div>
+                        
+                        {/* Menu de Botões para Adicionar Ações */}
+                        <div className="modal-actions-menu">
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('message')}>💬 + Mensagem</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('delay')}>⏱️ + Atraso</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('action_pix')}>💳 + PIX</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('image')}>🖼️ + Imagem</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('video')}>🎬 + Vídeo</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('audio')}>🎵 + Áudio</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('typing_action')}>✍️ + Digitando</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('forward_flow')}>↪️ + Encaminhar</button>
+                            {/* REMOVIDO: Botão de Ação de Assinatura */}
+                            {/* <button className="btn btn-secondary btn-sm" onClick={() => addAction('subscription_manager')}>🔐 + Assinatura</button> */}
+                            
+                            {/* NOVOS BOTÕES */}
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('check_pix')}>🔍 + Consultar PIX</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('randomizer')}>🔀 + Randomizador</button>
+                            <button className="btn btn-secondary btn-sm" onClick={() => addAction('add_to_group')}>👥 + Adicionar a Grupo</button>
+                        </div>
+                        
+                        {/* Rodapé do Bloco (Config de "Aguardar Resposta") */}
+                        {/* Este rodapé só aparece se NÃO houver uma ação 'check_pix' (que tem seu próprio rodapé) */}
+                        {!hasCheckPix && (
+                            <div className="block-footer-editor"> 
+                                <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: 0 }}> 
+                                    <div style={{display: 'flex', alignItems: 'center', gap: '0.5rem'}}> 
+                                        <input name="waitForReply" type="checkbox" id={`waitForReplyCheck_${node.id}`} checked={!!nodeData.waitForReply} onChange={handleBlockConfigChange} style={{width: 'auto', height: '1.2em', cursor: 'pointer'}}/> 
+                                        <label htmlFor={`waitForReplyCheck_${node.id}`} style={{marginBottom: 0, cursor: 'pointer'}}>Aguardar resposta</label> 
+                                    </div> 
+                                    {nodeData.waitForReply && ( 
+                                        <div className="input-group"> 
+                                            <input name="replyTimeoutValue" type="number" className="form-input" value={nodeData.replyTimeoutValue || 5} onChange={handleBlockConfigChange} min="1"/> 
+                                            <select name="replyTimeoutUnit" className="form-select" value={nodeData.replyTimeoutUnit || 'minutes'} onChange={handleBlockConfigChange}> 
+                                                <option value="seconds">segundos</option> 
+                                                <option value="minutes">minutos</option> 
+                                            </select> 
+                                        </div> 
+                                    )} 
+                                </div> 
+                            </div>
+                        )}
+                        
+                        {/* Rodapé do Modal (Botão de Fechar) */}
+                        <div className="modal-footer"> 
+                            <div> {/* Espaço à esquerda */} </div> 
+                            <button className="btn btn-primary" onClick={handleClose}> Fechar </button> 
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+
+        /**
+         * ==========================================================
+         * COMPONENTE 2: Nós Customizados (Trigger e ActionBlock)
+         * ==========================================================
+         */
+
+        // --- Nó de Gatilho (Início) ---
+        function TriggerNode({ id, selected }) {
+             // Nó simples, apenas com um handle de saída
+             return ( 
+                <> 
+                    <div className="node-header react-flow__node-trigger"> ▶️ Gatilho Inicial </div> 
+                    <div className="node-content-wrapper"> 
+                        <div className="action-item"> 
+                            <span className="action-item-text">Início do fluxo.</span> 
+                        </div> 
+                    </div> 
+                    <Handle type="source" position={Position.Bottom} id="a" /> 
+                </> 
+             );
+        }
+
+        // --- Nó de Bloco de Ações (Principal) ---
+        function ActionBlockNode(props) {
+            const { id, data, selected, xPos, yPos } = props;
+            const actions = data.actions || [];
+            const waitForReply = data.waitForReply || false;
+            const { addNodes, deleteElements } = useReactFlow();
+
+            // Clona o nó
+            const handleClone = (e) => {
+                 e.stopPropagation(); 
+                 const newNode = { 
+                    id: `block-${Date.now()}`, 
+                    type: 'actionBlock', 
+                    position: { x: xPos + 40, y: yPos + 40 }, // Posição levemente deslocada
+                    data: JSON.parse(JSON.stringify(data)), // Cópia profunda dos dados
+                 }; 
+                 addNodes(newNode);
+            };
+            
+            // Deleta o nó
+            const handleDelete = (e) => {
+                 e.stopPropagation(); 
+                 deleteElements({ nodes: [{ id: id }] });
+            };
+
+            // Renderiza o sumário de UMA ação dentro do nó
+            const renderActionSummary = (action) => {
+                const { icon } = getActionInfo(action.type);
+                let text = <em>Ação vazia</em>;
+                let buttonsSummary = null; // Para os botões da ação de mensagem
+
+                switch(action.type) {
+                     case 'message':
+                        text = action.text ? `"${action.text}"` : <em>Mensagem vazia</em>;
+                        // Renderiza múltiplos botões
+                        if (action.buttons && action.buttons.length > 0) {
+                            buttonsSummary = (
+                                <div className="action-buttons-container">
+                                    {action.buttons.map(button => {
+                                        let buttonIcon = '?';
+                                        let buttonDisplayText = button.text || 'Botão';
+                                        if (button.type === 'link') {
+                                            buttonIcon = '🔗';
+                                            // Tenta mostrar o nome do link, se não, o texto do botão
+                                            const linkName = mockRegisteredLinks.find(l => l.id === button.selectedLinkId)?.name;
+                                            if(linkName) buttonDisplayText = linkName; 
+                                        } else if (button.type === 'goToBlock') {
+                                            buttonIcon = '➡️';
+                                        }
+                                        return (
+                                            <div key={button.id} style={{ position: 'relative', display: 'inline-block' }}>
+                                                <span className="action-button-summary">
+                                                    {buttonIcon} {buttonDisplayText}
+                                                </span>
+                                                {/* Handle SÓ para botões goToBlock */}
+                                                {button.type === 'goToBlock' && button.id && (
+                                                    <Handle type="source" position={Position.Right} id={button.id} className="handle-button"/>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        }
+                        break;
+                     
+                     case 'delay': text = `${action.value || 0} ${action.unit === 'minutes' ? 'min' : 's'} de atraso`; break;
+                     
+                     // ATUALIZADO: Sumário para Imagem/Vídeo com flags
+                     case 'image':
+                        text = 'Imagem';
+                        if (action.protect_content || action.has_spoiler) {
+                            text += ` (${[
+                                action.protect_content ? 'Protegida' : null,
+                                action.has_spoiler ? 'Spoiler' : null
+                            ].filter(Boolean).join(', ')})`;
+                        }
+                        break;
+                     case 'video':
+                        text = 'Vídeo';
+                         if (action.protect_content || action.has_spoiler) {
+                            text += ` (${[
+                                action.protect_content ? 'Protegido' : null,
+                                action.has_spoiler ? 'Spoiler' : null
+                            ].filter(Boolean).join(', ')})`;
+                        }
+                        break;
+
+                     case 'audio': text = 'Áudio'; break;
+                     case 'typing_action': text = `Digitando por ${action.value || 0} ${action.unit === 'minutes' ? 'min' : 's'}`; break;
+                     case 'action_pix': text = `PIX de R$${((action.valueInCents || 0) / 100).toFixed(2)}`; break;
+                     case 'forward_flow': text = 'Encaminhar fluxo'; break;
+                     
+                     // REMOVIDO: Sumário para Assinatura
+                     // case 'subscription_manager': ...
+
+                     // NOVO: Sumário para Randomizador
+                     case 'randomizer':
+                        text = "Randomizador (A/B)";
+                        buttonsSummary = (
+                            <div className="action-buttons-container">
+                                <div key={action.path_a_id} style={{ position: 'relative', display: 'inline-block' }}>
+                                    <span className="action-button-summary">
+                                        🔀 Caminho A
+                                    </span>
+                                    <Handle type="source" position={Position.Right} id={action.path_a_id} className="handle-button"/>
+                                </div>
+                                <div key={action.path_b_id} style={{ position: 'relative', display: 'inline-block' }}>
+                                    <span className="action-button-summary">
+                                        🔀 Caminho B
+                                    </span>
+                                    <Handle type="source" position={Position.Right} id={action.path_b_id} className="handle-button"/>
+                                </div>
+                            </div>
+                        );
+                        break;
+                    
+                    // NOVO: Sumário para Consultar PIX
+                    case 'check_pix':
+                        text = `Consultar PIX: ${action.check_variable || '...'}`;
+                        break;
+
+                    // NOVO: Sumário para Adicionar a Grupo
+                    case 'add_to_group':
+                        text = `Adic. Grupo ${action.chat_id || '...?'} (${action.duration_value || '?'}${action.duration_unit ? action.duration_unit.charAt(0) : ''})`;
+                        break;
+                }
+                
+                // Trunca texto longo
+                const displayText = typeof text === 'string' && text.length > 35 ? text.substring(0, 32) + '...' : text;
+
+                return (
+                    <div key={action.id} className="action-item">
+                        <span className="action-item-icon">{icon}</span>
+                        <div className="action-content"> {/* Wrapper */}
+                            <span className="action-item-text">{displayText}</span>
+                            {buttonsSummary} {/* Renderiza container de botões, se houver */}
+                        </div>
+                    </div>
+                );
+            };
+
+            // LÓGICA ATUALIZADA DO NÓ
+            // Verifica se há uma ação de 'check_pix'
+            const hasCheckPix = (data.actions || []).some(a => a.type === 'check_pix');
+            // Pega os dados da ação 'check_pix' se ela existir
+            const checkPixAction = hasCheckPix ? (data.actions || []).find(a => a.type === 'check_pix') : null;
+
+            return (
+                <>
+                    {/* Barra de Ferramentas (Clonar, Deletar) */}
+                     <div className="node-toolbar"> 
+                        <button className="toolbar-button" onClick={handleClone} title="Clonar Bloco"> 📋 </button> 
+                        <button className="toolbar-button btn-danger" onClick={handleDelete} title="Excluir Bloco"> ❌ </button> 
+                     </div>
+                     
+                    {/* Handle de Entrada (Topo) */}
+                    <Handle type="target" position={Position.Top} />
+                    
+                    {/* Corpo do Nó */}
+                    <div className="node-header react-flow__node-actionBlock"> Bloco de Ações </div>
+                    <div className="node-content-wrapper"> 
+                        {actions.length > 0 ? actions.map(renderActionSummary) : 
+                            <div className="action-item"><span className="action-item-text"><em>Bloco vazio. Clique para editar.</em></span></div> 
+                        } 
+                        
+                        {/* Lógica do Rodapé: Prioriza 'check_pix' */}
+                        {hasCheckPix && (
+                            <div className="node-footer">
+                                ... Consultando PIX ({checkPixAction.timeout_value || 5} {checkPixAction.timeout_unit === 'minutes' ? 'min' : (checkPixAction.timeout_unit === 'hours' ? 'h' : 's')})
+                            </div>
+                        )}
+                        {!hasCheckPix && waitForReply && (
+                            <div className="node-footer"> 
+                                ... Aguardando resposta ({data.replyTimeoutValue || 0} {data.replyTimeoutUnit === 'minutes' ? 'min' : 's'}) 
+                            </div> 
+                        )}
+                    </div>
+                    
+                    {/* Lógica dos Handles de Saída: Prioriza 'check_pix' */}
+                    {hasCheckPix ? (
+                        // 1. Saídas do 'Consultar PIX'
+                        <>
+                            <div style={{ position: 'absolute', bottom: -25, left: '30%', transform: 'translateX(-50%)', fontSize: '11px', color: 'var(--text-subtle)', background: 'var(--bg-canvas)', padding: '2px 4px', borderRadius: '4px', zIndex: 0 }}> 
+                                PIX Pago 
+                            </div>
+                            <Handle type="source" position={Position.Bottom} id="a" />
+                            
+                            <div style={{ position: 'absolute', bottom: -25, left: '70%', transform: 'translateX(-50%)', fontSize: '11px', color: 'var(--text-subtle)', background: 'var(--bg-canvas)', padding: '2px 4px', borderRadius: '4px', zIndex: 0 }}> 
+                                PIX Pendente 
+                            </div>
+                            <Handle type="source" position={Position.Bottom} id="b" />
+                        </>
+                    ) : waitForReply ? (
+                        // 2. Saídas do 'Aguardar Resposta'
+                        <> 
+                            <div style={{ position: 'absolute', bottom: -25, left: '30%', transform: 'translateX(-50%)', fontSize: '11px', color: 'var(--text-subtle)', background: 'var(--bg-canvas)', padding: '2px 4px', borderRadius: '4px', zIndex: 0 }}> 
+                                Com Resp. 
+                            </div> 
+                            <Handle type="source" position={Position.Bottom} id="a" /> 
+                            
+                            <div style={{ position: 'absolute', bottom: -25, left: '70%', transform: 'translateX(-50%)', fontSize: '11px', color: 'var(--text-subtle)', background: 'var(--bg-canvas)', padding: '2px 4px', borderRadius: '4px', zIndex: 0 }}> 
+                                Sem Resp. 
+                            </div> 
+                            <Handle type="source" position={Position.Bottom} id="b" /> 
+                        </> 
+                    ) : (
+                        // 3. Saída Padrão (única)
+                        <Handle type="source" position={Position.Bottom} id="a" /> 
+                    )}
+                </>
+            );
+        }
+
+        // Mapeia os tipos de nós customizados para o React Flow
+        const nodeTypes = { trigger: TriggerNode, actionBlock: ActionBlockNode };
+
+        /**
+         * ==========================================================
+         * COMPONENTE 1: FlowApp (O Aplicativo Principal)
+         * ==========================================================
+         */
+        function FlowApp() {
+            // Estados do React Flow para nós e arestas
+            const [nodes, setNodes, onNodesChange] = useNodesState(mockInitialNodes);
+            const [edges, setEdges, onEdgesChange] = useEdgesState(mockInitialEdges);
+            
+            // Estado para controlar qual nó está selecionado (para o modal)
+            const [selectedNode, setSelectedNode] = useState(null);
+            
+            // Estado para o tema (light/dark)
+            const [theme, setTheme] = useState('light');
+            const toggleTheme = () => setTheme(t => (t === 'light' ? 'dark' : 'light'));
+            // Aplica a classe 'dark' no <html>
+            useEffect(() => { 
+                document.documentElement.className = theme; 
+            }, [theme]);
+            
+            const reactFlowInstance = useReactFlow(); // Hook do React Flow para zoom, etc.
+            const wrapperRef = useRef(null); // Ref para o container do fluxo
+
+            // Handler: O que fazer ao clicar em um nó
+            const onNodeClick = useCallback((_, node) => { 
+                // Abre o modal apenas para 'actionBlock', ignora o 'trigger'
+                if (node.type === 'actionBlock') {
+                    setSelectedNode(node); 
+                } else {
+                    setSelectedNode(null);
+                }
+            }, []);
+
+            // Handler: O que fazer ao clicar no painel (fecha o modal)
+            const onPaneClick = useCallback(() => setSelectedNode(null), []);
+
+            // Handler: Adicionar novo bloco pela UI (botão '+')
+            const handleAddBlockFromUI = () => { 
+                if (!reactFlowInstance || !wrapperRef.current) return; 
+                
+                // Calcula o centro da viewport atual
+                const wrapperBounds = wrapperRef.current.getBoundingClientRect(); 
+                const { x, y, zoom } = reactFlowInstance.getViewport(); 
+                const centerX = -x / zoom + wrapperBounds.width / (2 * zoom); 
+                const centerY = -y / zoom + wrapperBounds.height / (2 * zoom); 
+                
+                // Cria o novo nó
+                const newNode = { 
+                    id: `block-${Date.now()}`, 
+                    type: 'actionBlock', 
+                    position: {x: centerX - 150, y: centerY - 50}, // Centraliza
+                    data: { actions: [], waitForReply: false, replyTimeoutValue: 5, replyTimeoutUnit: 'minutes' }, 
+                }; 
+                
+                reactFlowInstance.addNodes(newNode); 
+                // Seleciona o nó recém-criado (com um pequeno atraso)
+                setTimeout(() => { 
+                    setSelectedNode(newNode); 
+                }, 50); 
+            };
+
+            // Handler: O que fazer ao conectar dois nós (cria uma aresta)
+            const onConnect = useCallback((params) => 
+                setEdges((eds) => addEdge({ ...params, type: 'smoothstep', animated: true }, eds))
+            , [setEdges]);
+
+            // Handler: Salvar o fluxo
+            const handleSave = () => { 
+                const flowData = { nodes, edges }; 
+                console.log("SALVANDO FLUXO (v3 - PIX e Randomizador):", JSON.stringify(flowData, null, 2)); 
+                // Substitua este alerta por sua lógica de API/Backend
+                alert("Fluxo salvo! (Verifique o console)"); 
+            };
+
+            // Handler otimizado para mudança nos nós (evita re-renderizações desnecessárias)
+            const onNodesChangeHandler = useCallback((changes) => { 
+                onNodesChange(changes); 
+            }, [onNodesChange]);
+
+            return (
+                <div className="flow-editor-page">
+                    {/* Header Principal */}
+                    <div className="flow-header"> 
+                        <h3>Bot Flow Builder Pro (v3)</h3> 
+                        <div style={{ display: 'flex', gap: '0.5rem' }}> 
+                            <button className="btn btn-secondary" onClick={toggleTheme} title="Mudar Tema" style={{ width: '44px', padding: '0.7rem' }}> 
+                                {theme === 'light' ? '🌙' : '☀️'} 
+                            </button> 
+                            <button className="btn btn-secondary" onClick={() => alert('Voltar...')}>Voltar</button> 
+                            <button className="btn btn-primary" onClick={handleSave}>Salvar</button> 
+                        </div> 
+                    </div>
+                    
+                    {/* Container do React Flow */}
+                    <div className="reactflow-wrapper" ref={wrapperRef}>
+                        <ReactFlow 
+                            nodes={nodes} 
+                            edges={edges} 
+                            onNodesChange={onNodesChangeHandler} 
+                            onEdgesChange={onEdgesChange} 
+                            onConnect={onConnect} 
+                            onNodeClick={onNodeClick} 
+                            onPaneClick={onPaneClick} 
+                            nodeTypes={nodeTypes} 
+                            fitView 
+                            deleteKeyCode={['Delete', 'Backspace']} 
+                        >
+                            <Background /> 
+                            <Controls />
+                        </ReactFlow>
+                        
+                        {/* UI Fixa */}
+                        <button className="add-block-ui-button" onClick={handleAddBlockFromUI} title="Adicionar novo bloco"> + </button>
+                        
+                        {/* Renderiza o Modal de Edição (se um nó estiver selecionado) */}
+                        {selectedNode && selectedNode.type === 'actionBlock' && ( 
+                            <EditorModal 
+                                node={selectedNode} 
+                                setNodes={setNodes} 
+                                setSelectedNode={setSelectedNode} 
+                                theme={theme} 
+                            /> 
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Renderiza a aplicação principal
+        const root = createRoot(document.getElementById('root'));
+        root.render( 
+            <ReactFlowProvider> 
+                <FlowApp /> 
+            </ReactFlowProvider> 
+        );
+    } // Fim da função initializeApp
+  </script>
+</body>
+</html>
+
